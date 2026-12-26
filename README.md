@@ -95,7 +95,10 @@ Blinky needs this accessibility access to notice scrolling. [See what it can and
 
 ## Updates
 
-Obtainium shows when a new version is out. Tap **Update** and your history stays.
+- **With Obtainium,** it shows when a new version is out. Tap **Update**.
+- **From a computer,** repeat the [same steps](#install-from-a-computer), or add Blinky to Obtainium and update there. The one-time setup stays in place either way.
+
+Your history stays both ways.
 
 **Don't uninstall Blinky to update it.** Uninstalling erases your history, because it's only kept on your phone.
 
@@ -119,11 +122,12 @@ Everything shown over other apps can be turned off in Settings, where you can al
 
 ## How it works
 
-- **Distance.** An accessibility service receives Android's scroll events from every app. Each event says how many pixels moved, and the screen's DPI turns pixels into metres. Up and down both count. Scrolling inside Blinky doesn't, but chats, menus and other apps do, without the counter showing.
+- **Distance.** An accessibility service receives Android's scroll events from every app. Each event says how many pixels moved, and the screen's DPI turns pixels into metres. Up and down both count. Scrolling inside Blinky doesn't, but chats, menus and other apps do, without the counter showing. After the setup from a computer, only apps made for scrolling count, because Blinky is off everywhere else.
 - **Reels.** In TikTok, Instagram, YouTube, Facebook and Snapchat, a reel is counted when the content moves by about one screen and lands on a new item. Apps that never say which item is showing, such as YouTube, are recognised by swipes that land exactly the same distance away each time, so the first two reels are only counted when the third begins.
 - **Time on reels.** Counted from one swipe to the next, up to a minute each. The last reel before a break isn't counted.
 - **Going back.** Only reels further along than any you've seen are counted. This resets when the app loads new reels, or after five minutes without scrolling in it.
 - **Repeated reports.** Some apps report one scroll several times, once for each view it passes through. `EchoFilter` counts it once.
+- **Switching itself on and off.** After the setup from a computer, a small background service checks which app is open. It turns the accessibility service on inside apps made for scrolling and off everywhere else, and leaves other accessibility services alone. If you switch Blinky off yourself, it stays off.
 - **Overlay.** Drawn by the same accessibility service, so it needs no extra permission. 
 
 Totals are saved per app per day in a database on the phone. The app has no internet permission.
@@ -153,7 +157,10 @@ Blinky used to be called Thumb Miles. The app ID and code folders still say `thu
 | `tracking/ScrollTrackerService.kt` | Receives scroll events |
 | `tracking/TravelCalculator.kt` | Turns an event into pixels, and pixels into metres |
 | `tracking/ReelDetector.kt` | Decides what counts as a reel, and lists the supported apps |
-| `tracking/PrivateApps.kt` | Recognises the bank and ID apps that pause Blinky |
+| `tracking/AutoSwitchService.kt` | Keeps Blinky on only inside apps made for scrolling, after the setup from a computer |
+| `tracking/SwitchRules.kt` | Decides when to switch on or off |
+| `tracking/ServiceSwitch.kt` | Does the switching |
+| `tracking/PrivateApps.kt` | Recognises the bank and ID apps that pause Blinky without that setup |
 | `tracking/FeedApps.kt` | Lists the apps the counter and pop-ups may appear over |
 | `tracking/EchoFilter.kt` | Ignores the same scroll reported twice |
 | `tracking/StreakCounter.kt` | Reels in a row |

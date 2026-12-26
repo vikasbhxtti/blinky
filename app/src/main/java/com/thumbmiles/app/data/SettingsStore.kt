@@ -29,6 +29,16 @@ data class Settings(
     val playNote: Boolean = true,
     /** The daily limit when it is set in time: minutes spent on reels. */
     val minuteLimit: Int = 0,
+    /** Bank and ID apps often refuse to open while any accessibility service is on. */
+    val pauseForPrivateApps: Boolean = true,
+    /** Packages the user added to, or took off, the apps that pause Blinky. */
+    val pauseApps: Set<String> = emptySet(),
+    val keepOnApps: Set<String> = emptySet(),
+    /** Why Blinky last switched itself off, until it's back on: an app's name, or empty if the user paused it. */
+    val pausedFor: String? = null,
+    val hasAskedToNotify: Boolean = false,
+    /** Whether the user has agreed to Blinky looking after its own switch. Null if they haven't been asked. */
+    val isAutoOn: Boolean? = null,
 ) {
     val isCounterDefault: Boolean
         get() = counterSpot == DEFAULT_COUNTER_SPOT && counterPercent == DEFAULT_COUNTER_PERCENT &&
@@ -67,6 +77,12 @@ class SettingsStore(context: Context) {
             putInt(KEY_TEXT_PERCENT, next.textPercent)
             putBoolean(KEY_NOTE, next.playNote)
             putInt(KEY_MINUTE_LIMIT, next.minuteLimit)
+            putBoolean(KEY_PAUSE, next.pauseForPrivateApps)
+            putStringSet(KEY_PAUSE_APPS, next.pauseApps)
+            putStringSet(KEY_KEEP_ON_APPS, next.keepOnApps)
+            putString(KEY_PAUSED_FOR, next.pausedFor)
+            putBoolean(KEY_ASKED_TO_NOTIFY, next.hasAskedToNotify)
+            if (next.isAutoOn != null) putBoolean(KEY_AUTO, next.isAutoOn)
         }
         _flow.value = next
     }
@@ -94,6 +110,12 @@ class SettingsStore(context: Context) {
             textPercent = prefs.getInt(KEY_TEXT_PERCENT, 100),
             playNote = prefs.getBoolean(KEY_NOTE, true),
             minuteLimit = if (reels > 0) 0 else minutes,
+            pauseForPrivateApps = prefs.getBoolean(KEY_PAUSE, true),
+            pauseApps = prefs.getStringSet(KEY_PAUSE_APPS, null)?.toSet().orEmpty(),
+            keepOnApps = prefs.getStringSet(KEY_KEEP_ON_APPS, null)?.toSet().orEmpty(),
+            pausedFor = prefs.getString(KEY_PAUSED_FOR, null),
+            hasAskedToNotify = prefs.getBoolean(KEY_ASKED_TO_NOTIFY, false),
+            isAutoOn = if (KEY_AUTO in prefs) prefs.getBoolean(KEY_AUTO, false) else null,
         )
     }
 
@@ -114,6 +136,12 @@ class SettingsStore(context: Context) {
         const val KEY_TEXT_PERCENT = "text_percent"
         const val KEY_NOTE = "piano_note"
         const val KEY_MINUTE_LIMIT = "minute_limit"
+        const val KEY_PAUSE = "pause_for_private_apps"
+        const val KEY_PAUSE_APPS = "pause_apps"
+        const val KEY_KEEP_ON_APPS = "keep_on_apps"
+        const val KEY_PAUSED_FOR = "paused_for"
+        const val KEY_ASKED_TO_NOTIFY = "asked_to_notify"
+        const val KEY_AUTO = "auto_switch"
         val MILE_COUNTRIES = setOf("US", "GB", "LR", "MM")
     }
 }

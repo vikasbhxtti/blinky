@@ -5,12 +5,15 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings.Secure
 import android.view.accessibility.AccessibilityEvent
+import android.widget.Toast
 import com.thumbmiles.app.BlinkyApp
 import com.thumbmiles.app.overlay.OverlayController
 import kotlin.math.abs
@@ -20,27 +23,25 @@ import kotlin.math.hypot
 class ScrollTrackerService : AccessibilityService() {
     private val travelCalculator = TravelCalculator()
     private val echoFilter = EchoFilter()
-    private val reelDetector = ReelDetector(knownReelApps + extraReelApps)
-    private val streakCounter = StreakCounter()
+    private val reelDetector get() = app.reelDetector
+    private val streakCounter get() = app.streakCounter
     private var overlay: OverlayController? = null
     private val handler = Handler(Looper.getMainLooper())
     private val app get() = application as BlinkyApp
 
     private var isConnected = false
     private lateinit var pixelSize: PixelSize
-    private var menuApps = emptySet<String>()
     private var screenOnSinceMs: Long? = null
+    private val appNames = mutableMapOf<String, String>()
+    private var isPausing = false
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
-                Intent.ACTION_SCREEN_ON -> {
-                    startScreenClock()
-                    menuApps = findMenuApps() // The launcher or keyboard may have been changed.
-                }
+                Intent.ACTION_SCREEN_ON -> startScreenClock()
                 Intent.ACTION_SCREEN_OFF -> {
                     stopScreenClock()
-                    overlay?.hideEverything()
+                    overlay?.onScreenOff()
                 }
             }
         }
@@ -57,8 +58,11 @@ class ScrollTrackerService : AccessibilityService() {
         if (isConnected) return
         isConnected = true
         pixelSize = pixelSize()
-        menuApps = findMenuApps()
         overlay = OverlayController(this, app)
+        app.pauseTracking = { pause(appName = null) }
+        clearPauseNotice()
+        AutoSwitchService.startIfReady(this) // In case the phone closed it.
+        app.settings.update { it.copy(pausedFor = null) }
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -73,9 +77,55 @@ class ScrollTrackerService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        if (event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) return
-        if (screenOnSinceMs == null) return
         val sourcePackage = event.packageName?.toString() ?: return
+        when (event.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> onAppOpened(sourcePackage)
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> onScrolled(event, sourcePackage)
+        }
+    }
+
+    private fun onAppOpened(openedPackage: String) {
+        if (openedPackage == packageName) return
+        val leaveFeed = app.leaveFeedEarly
+        if (leaveFeed != null) {
+            if (openedPackage !in feedApps && isOrdinaryApp(openedPackage)) leaveFeed()
+            return
+        }
+        val name = appNames.getOrPut(openedPackage) { appName(openedPackage) }
+        if (app.settings.current.pausesFor(openedPackage, name)) pause(name)
+    }
+
+    /** The home screen or an app, but not the keyboard, notification shade or other things that open on top of a feed. */
+    private fun isOrdinaryApp(packageName: String): Boolean {
+        val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+        if (packageName == home?.activityInfo?.packageName) return true
+        val keyboard = Secure.getString(contentResolver, Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/')
+        return packageName != keyboard && packageManager.getLaunchIntentForPackage(packageName) != null
+    }
+
+    private fun appName(ofPackage: String): String = try {
+        packageManager.getApplicationInfo(ofPackage, 0).loadLabel(packageManager).toString()
+    } catch (_: PackageManager.NameNotFoundException) {
+        ofPackage // Android hides some system parts from other apps.
+    }
+
+    /**
+     * Really switches the service off, because bank apps look for any that are on. Android doesn't let an app
+     * switch its own service back on, so the user has to.
+     */
+    private fun pause(appName: String?) {
+        if (isPausing) return
+        isPausing = true
+        app.settings.update { it.copy(pausedFor = appName.orEmpty()) }
+        showPauseNotice(appName)
+        if (appName != null) {
+            Toast.makeText(app, "Blinky is off. If $appName won't open, try it again.", Toast.LENGTH_LONG).show()
+        }
+        disableSelf()
+    }
+
+    private fun onScrolled(event: AccessibilityEvent, sourcePackage: String) {
+        if (screenOnSinceMs == null) return
         if (sourcePackage == packageName) return // Checking your score doesn't add to it.
 
         val metrics = resources.displayMetrics
@@ -97,10 +147,10 @@ class ScrollTrackerService : AccessibilityService() {
         val progress = app.repository.recordScroll(sourcePackage, meters, reels, watchedMs)
         if (reels > 0) app.repository.recordStreak(streakCounter.streak)
         if (progress == null) return
-        if (sourcePackage in menuApps) {
-            overlay?.onMenuScroll(progress)
+        if (sourcePackage in feedApps) {
+            overlay?.onFeedScroll(progress, streakCounter.streak)
         } else {
-            overlay?.onScroll(progress, streakCounter.streak)
+            overlay?.onOtherScroll(progress)
         }
     }
 
@@ -111,6 +161,7 @@ class ScrollTrackerService : AccessibilityService() {
             unregisterReceiver(screenReceiver)
             stopScreenClock()
             overlay?.close()
+            app.pauseTracking = null
         }
         super.onDestroy()
     }
@@ -130,7 +181,7 @@ class ScrollTrackerService : AccessibilityService() {
     private fun saveScreenTime() {
         val since = screenOnSinceMs ?: return
         val now = SystemClock.elapsedRealtime()
-        app.repository.recordScreenTime(now - since)
+        if (app.leaveFeedEarly == null) app.repository.recordScreenTime(now - since)
         screenOnSinceMs = now
     }
 

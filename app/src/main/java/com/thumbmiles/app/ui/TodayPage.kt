@@ -118,7 +118,7 @@ fun TodayPage(
                 Modifier.heightIn(min = pageHeight).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = PageEnd),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (!isTracking) TrackingOffNotice(onTurnOn)
+                if (!isTracking) TrackingOffNotice(settings.pausedFor, onTurnOn)
                 LastDays(stats, settings, onOpenDay)
                 ReelTime(stats.today.reelMillis, settings.units)
                 AppList(
@@ -143,13 +143,18 @@ private fun Modifier.reachBelow(extra: Dp) = layout { measurable, constraints ->
 }
 
 @Composable
-private fun TrackingOffNotice(onTurnOn: () -> Unit) {
+private fun TrackingOffNotice(pausedFor: String?, onTurnOn: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(panelColor, RoundedCornerShape(24.dp)).padding(20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Tracking is off, so nothing is being measured.", Modifier.weight(1f), color = Color.White)
+        val message = when {
+            pausedFor == null -> "Tracking is off, so nothing is being measured."
+            pausedFor.isEmpty() -> "Blinky is paused. Switch it back on when you're ready."
+            else -> "Blinky paused itself for $pausedFor. Switch it back on when you're done."
+        }
+        Text(message, Modifier.weight(1f), color = Color.White)
         Button(
             onClick = onTurnOn,
             colors = ButtonDefaults.buttonColors(containerColor = Yellow, contentColor = Ink),

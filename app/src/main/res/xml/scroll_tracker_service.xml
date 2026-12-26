@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Scroll events only, and canRetrieveWindowContent stays false, so the service cannot read the screen.
+  Scroll events, and which app has opened so Blinky can pause for bank and ID apps. canRetrieveWindowContent stays
+  false, so the service cannot read the screen.
   notificationTimeout must be 0: a longer value makes Android drop events, which loses distance.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeViewScrolled"
+    android:accessibilityEventTypes="typeViewScrolled|typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagIncludeNotImportantViews"
     android:canRetrieveWindowContent="false"

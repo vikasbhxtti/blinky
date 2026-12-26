@@ -6,11 +6,46 @@ A cheerful banana that helps you scroll less. Blinky counts the reels you swipe 
 
 Free and open source. Needs Android 9 or later. There is no iPhone version.
 
-![Six screens of Blinky with sample numbers](docs/screens.png)
-
 ## Install
 
-The easiest way is **Obtainium**, a free, open-source app that installs apps straight from GitHub and tells you when there's an update. You don't need a computer, and you can leave Google Play Protect on.
+There are two ways. Both keep your history when you update.
+
+| | [From a computer](#install-from-a-computer) | [With Obtainium](#install-with-obtainium) |
+|---|---|---|
+| What you need | A computer and a USB cable, once | Only your phone |
+| Bank and ID apps | Just open, because Blinky is off outside apps like Instagram | Blinky switches off when one opens, and you switch it back on |
+| Google Play Protect | Usually lets it through | May block it |
+
+## Install from a computer
+
+You only do this once. It installs Blinky and lets it look after its own switch, which Android only allows from a computer.
+
+1. On your phone, open **Settings > About phone** and tap **Build number** seven times.
+2. Search Settings for **USB debugging** and turn it on. On Xiaomi, Redmi and Poco phones, also turn on **Install via USB** and **USB debugging (Security settings)**.
+3. Connect the phone to your computer with a USB cable.
+4. Copy everything in the box for your computer, paste it and press Enter.
+
+   Mac, in Terminal:
+
+   ```
+   mkdir -p /tmp/blinky && cd /tmp/blinky && curl -LO https://dl.google.com/android/repository/platform-tools-latest-darwin.zip && unzip -oq platform-tools-latest-darwin.zip && curl -fLo blinky.apk https://github.com/vikasbhxtti/blinky/releases/download/v1.3/blinky-1.3.apk && ./platform-tools/adb wait-for-device install -r blinky.apk && ./platform-tools/adb shell "pm grant com.thumbmiles.app android.permission.WRITE_SECURE_SETTINGS && appops set com.thumbmiles.app GET_USAGE_STATS allow && dumpsys deviceidle whitelist +com.thumbmiles.app && am start -n com.thumbmiles.app/.MainActivity"
+   ```
+
+   Windows, in PowerShell:
+
+   ```
+   cd $env:TEMP; curl.exe -Lo pt.zip https://dl.google.com/android/repository/platform-tools-latest-windows.zip; Expand-Archive pt.zip blinky -Force; curl.exe -fLo blinky.apk https://github.com/vikasbhxtti/blinky/releases/download/v1.3/blinky-1.3.apk; $adb = ".\blinky\platform-tools\adb.exe"; & $adb wait-for-device install -r blinky.apk; & $adb shell "pm grant com.thumbmiles.app android.permission.WRITE_SECURE_SETTINGS && appops set com.thumbmiles.app GET_USAGE_STATS allow && dumpsys deviceidle whitelist +com.thumbmiles.app && am start -n com.thumbmiles.app/.MainActivity"
+   ```
+
+5. Tap **Allow** on your phone when it asks about USB debugging. Blinky opens by itself when it's done.
+6. Choose how much is enough for one day, then tap **Agree and start**.
+7. Turn USB debugging off again, because some bank apps object to that too.
+
+The setup survives updates and restarts. If you uninstall Blinky, you need to do it again.
+
+## Install with Obtainium
+
+**Obtainium** is a free, open-source app that installs apps straight from GitHub and tells you when there's an update.
 
 ### 1. Get Obtainium
 
@@ -34,7 +69,7 @@ The easiest way is **Obtainium**, a free, open-source app that installs apps str
 1. Open Blinky and choose how much is enough for one day, in reels or in time.
 2. Tap **Agree and open settings**.
 3. Find Blinky in the list and switch it on. On some phones it's under **Downloaded apps** or **Installed apps**.
-4. Scroll a few reels. A small counter should appear at the top of the screen.
+4. Scroll a few reels. A small counter should appear at the top of the screen. It only shows in apps made for scrolling, such as Instagram, YouTube, X and Reddit.
 
 Blinky needs this accessibility access to notice scrolling. [See what it can and can't see](#privacy).
 
@@ -47,9 +82,14 @@ Blinky needs this accessibility access to notice scrolling. [See what it can and
 3. Tap **⋮** in the top corner, then **Allow restricted settings**.
 4. Go back and switch Blinky on.
 
-**"App blocked to protect your device".** Google Play Protect can block apps opened from a browser, chat app or file manager if they use accessibility access. This is common in India. Install with Obtainium, or [from a computer](#install-from-a-computer). There's no need to turn Play Protect off.
+**"App blocked to protect your device".** Google Play Protect can block apps from outside the Play Store if they use accessibility access. This is common in India. Obtainium gets past it on some phones but not all. If yours still blocks Blinky, [install it from a computer](#install-from-a-computer), which usually works with Play Protect on.
 
 **The counter doesn't appear or stops.** Check that Blinky is still switched on in Accessibility settings. Some phones close apps to save battery, so also try setting Blinky's battery use to **Unrestricted** in its app info.
+
+**A bank or ID app won't open.** Some refuse to run while any accessibility service is on.
+
+- **If you installed Blinky from a computer,** it's already off in your bank app. Check that USB debugging is off and that no other accessibility service is on. Some banks also object to any app from outside the Play Store, which Blinky can't change.
+- **If you didn't,** Blinky switches itself off when it notices a bank or ID app. Close the app and open it again. Afterwards, tap Blinky's notification to switch it back on. To never think about it again, do the [setup from a computer](#install-from-a-computer) over the top. Your history stays.
 
 **Something else?** [Open an issue](../../issues) with your phone's make and Android version.
 
@@ -59,41 +99,9 @@ Obtainium shows when a new version is out. Tap **Update** and your history stays
 
 **Don't uninstall Blinky to update it.** Uninstalling erases your history, because it's only kept on your phone.
 
-## Install from a computer
-
-Use this if Obtainium doesn't work on your phone.
-
-<details>
-<summary>Show the steps</summary>
-
-1. On your phone, open **Settings > About phone** and tap **Build number** seven times.
-2. Search Settings for **USB debugging** and turn it on. On Xiaomi, Redmi and Poco phones, also turn on **Install via USB**.
-3. On your computer, download the `.apk` file from the [latest release](../../releases/latest) to your Downloads folder.
-4. Download Google's [platform tools](https://developer.android.com/tools/releases/platform-tools) and unzip them in Downloads too.
-5. Connect the phone with a USB cable, and tap **Allow** when it asks about USB debugging.
-6. Open Terminal on a Mac, or PowerShell on Windows, and run the commands for your computer. Change the version number if yours is newer.
-
-   Mac:
-
-   ```
-   cd ~/Downloads
-   ./platform-tools/adb install -r blinky-1.0.apk
-   ```
-
-   Windows:
-
-   ```
-   cd ~\Downloads
-   .\platform-tools\adb.exe install -r blinky-1.0.apk
-   ```
-
-7. When it says **Success**, turn USB debugging off again and [set up Blinky](#3-set-up-blinky).
-
-</details>
-
 ## Privacy
 
-Blinky has no internet permission, so your history can't leave your phone. It receives scroll events only and can't read what's on your screen. There are no accounts, ads or tracking.
+Blinky has no internet permission, so your history can't leave your phone. Android tells it when something scrolls and which app is open. It can't read what's on your screen or what you type. There are no accounts, ads or tracking.
 
 ## What it does
 
@@ -104,14 +112,14 @@ Blinky has no internet permission, so your history can't leave your phone. It re
 - **Five tabs.** Tap one, swipe the page, or drag along the bar. The banana and the sheet move with you.
 - **Text size.** Settings has its own text size, from 80% to 130%, on top of the phone's font size.
 - **Limits.** One daily limit, in reels or in minutes spent on them, starting at 50 reels. There's an optional distance limit too, off to start with.
-- **Floating counter.** Shows distance, reels and your current streak over other apps while you scroll. Drag it to move it, or tap it to resize it or open the app. It starts at the top center at 80% size, and **Use default** in Settings puts it back.
+- **Floating counter.** Shows distance, reels and your current streak while you scroll apps made for it, such as Instagram, YouTube, X and Reddit. It stays hidden over chats and everything else. Drag it to move it, or tap it to resize it or open the app. It starts at the top center at 80% size, and **Use default** in Settings puts it back.
 - **Check-ins.** Every 20 reels, a smiling banana fills the screen with a question or a better idea until you press a button. At the reel limit it brings a quote. There are three animations, picked at random and never the same one twice running. A single piano note plays with each one, at the media volume, unless the phone is on silent or vibrate.
 
 Everything shown over other apps can be turned off in Settings, where you can also preview it. If animations are turned off in Android's settings, the messages appear without movement.
 
 ## How it works
 
-- **Distance.** An accessibility service receives Android's scroll events from every app. Each event says how many pixels moved, and the screen's DPI turns pixels into metres. Up and down both count. Scrolling inside Blinky doesn't, but home screens and menus do, without the counter showing.
+- **Distance.** An accessibility service receives Android's scroll events from every app. Each event says how many pixels moved, and the screen's DPI turns pixels into metres. Up and down both count. Scrolling inside Blinky doesn't, but chats, menus and other apps do, without the counter showing.
 - **Reels.** In TikTok, Instagram, YouTube, Facebook and Snapchat, a reel is counted when the content moves by about one screen and lands on a new item. Apps that never say which item is showing, such as YouTube, are recognised by swipes that land exactly the same distance away each time, so the first two reels are only counted when the third begins.
 - **Time on reels.** Counted from one swipe to the next, up to a minute each. The last reel before a break isn't counted.
 - **Going back.** Only reels further along than any you've seen are counted. This resets when the app loads new reels, or after five minutes without scrolling in it.
@@ -145,7 +153,8 @@ Blinky used to be called Thumb Miles. The app ID and code folders still say `thu
 | `tracking/ScrollTrackerService.kt` | Receives scroll events |
 | `tracking/TravelCalculator.kt` | Turns an event into pixels, and pixels into metres |
 | `tracking/ReelDetector.kt` | Decides what counts as a reel, and lists the supported apps |
-| `tracking/MenuApps.kt` | Lists the home screens, menus and keyboard to show nothing over |
+| `tracking/PrivateApps.kt` | Recognises the bank and ID apps that pause Blinky |
+| `tracking/FeedApps.kt` | Lists the apps the counter and pop-ups may appear over |
 | `tracking/EchoFilter.kt` | Ignores the same scroll reported twice |
 | `tracking/StreakCounter.kt` | Reels in a row |
 | `facts/Limits.kt` | When a limit is reached |

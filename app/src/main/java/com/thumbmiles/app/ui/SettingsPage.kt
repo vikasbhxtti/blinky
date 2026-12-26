@@ -89,10 +89,13 @@ private val TextSizes = listOf(80, 90, 100, 110, 120, 130)
 fun SettingsPage(
     settings: Settings,
     isTracking: Boolean,
+    canSwitchItself: Boolean,
+    onSwitch: (Boolean) -> Unit,
     onChange: ((Settings) -> Settings) -> Unit,
     onPreview: (Reminder) -> Unit,
     onGreeting: () -> Unit,
     onTurnOn: () -> Unit,
+    onPause: () -> Unit,
     onOpenAccessibility: () -> Unit,
     onDeleteHistory: () -> Unit,
 ) {
@@ -106,7 +109,7 @@ fun SettingsPage(
         verticalArrangement = Arrangement.spacedBy(26.dp),
     ) {
         if (!isTracking) {
-            Button(onClick = onTurnOn, Modifier.fillMaxWidth()) { Text("Turn on tracking") }
+            Button(onClick = onTurnOn, Modifier.fillMaxWidth()) { Text(if (settings.pausedFor != null) "Turn Blinky back on" else "Turn on tracking") }
         }
 
         Section("How much is enough?") {
@@ -143,7 +146,7 @@ fun SettingsPage(
 
         Section("On top of other apps") {
             Card {
-                Toggle("Floating counter", "Shows over other apps while you scroll.", settings.showCounter) { on ->
+                Toggle("Floating counter", "Shows while you scroll apps like Instagram, YouTube and X.", settings.showCounter) { on ->
                     onChange { it.copy(showCounter = on) }
                 }
                 if (settings.showCounter) {
@@ -156,6 +159,21 @@ fun SettingsPage(
                     Divider()
                     CounterSizer(settings) { percent -> onChange { it.copy(counterPercent = percent) } }
                 }
+            }
+        }
+
+        Section("Bank and ID apps") {
+            if (canSwitchItself) {
+                Card {
+                    Toggle(
+                        "Blinky",
+                        "On inside apps like Instagram. Off in your bank and everywhere else.",
+                        isTracking,
+                        onSwitch,
+                    )
+                }
+            } else {
+                PauseSettings(settings, isTracking, onChange, onPause)
             }
         }
 
@@ -213,7 +231,13 @@ fun SettingsPage(
                     "Raise the distance limit",
                 ) { limit -> onChange { it.copy(meterLimit = limit) } }
             }
-            Quiet("Your home screen and menus add distance too, but the counter stays hidden over them.")
+            Quiet(
+                if (canSwitchItself) {
+                    "Distance is measured in apps made for scrolling, because Blinky is off everywhere else."
+                } else {
+                    "Chats, menus and other apps add distance too, but the counter stays hidden over them."
+                },
+            )
             Quiet(
                 "Reels are counted when TikTok, Instagram, YouTube, Facebook or Snapchat moves by one " +
                     "full-screen item. Going back to one you've already seen doesn't count. It's an " +
@@ -223,7 +247,7 @@ fun SettingsPage(
 
         Section("Your data") {
             Card {
-                if (isTracking) {
+                if (isTracking && !canSwitchItself) {
                     ActionRow("Turn tracking off in Android settings", MaterialTheme.colorScheme.onSurface, onOpenAccessibility)
                     Divider()
                 }
@@ -262,7 +286,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 /** Related settings share one card, with a thin line between them. */
 @Composable
-private fun Card(content: @Composable ColumnScope.() -> Unit) {
+internal fun Card(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -274,13 +298,13 @@ private fun Card(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun Divider() = HorizontalDivider(
+internal fun Divider() = HorizontalDivider(
     Modifier.padding(horizontal = 16.dp),
     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
 )
 
 @Composable
-private fun ActionRow(label: String, color: Color, onClick: () -> Unit) {
+internal fun ActionRow(label: String, color: Color, onClick: () -> Unit) {
     Text(
         label,
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
@@ -526,7 +550,7 @@ private fun PreviewButton(label: String, modifier: Modifier, onClick: () -> Unit
 }
 
 @Composable
-internal fun Toggle(title: String, detail: String, isOn: Boolean, onToggle: (Boolean) -> Unit) {
+internal fun Toggle(title: String, detail: String?, isOn: Boolean, onToggle: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -537,7 +561,7 @@ internal fun Toggle(title: String, detail: String, isOn: Boolean, onToggle: (Boo
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.SemiBold)
-            Quiet(detail)
+            if (detail != null) Quiet(detail)
         }
         Switch(
             checked = isOn,
@@ -548,6 +572,6 @@ internal fun Toggle(title: String, detail: String, isOn: Boolean, onToggle: (Boo
 }
 
 @Composable
-private fun Quiet(text: String) {
+internal fun Quiet(text: String) {
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 }

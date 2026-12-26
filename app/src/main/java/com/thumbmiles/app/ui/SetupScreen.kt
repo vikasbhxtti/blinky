@@ -34,6 +34,8 @@ import com.thumbmiles.app.facts.Units
 @Composable
 fun SetupScreen(
     units: Units,
+    canSwitchItself: Boolean,
+    onAgree: () -> Unit,
     onOpenAccessibility: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onNotNow: () -> Unit,
@@ -77,17 +79,26 @@ fun SetupScreen(
                     "is closed.",
             )
             Text(
-                "It collects how far things moved, which app moved, and how long the screen was on. It " +
+                "It collects how far things moved, which app moved or opened, and how long the screen was on. It " +
                     "can't read your screen or what you type. Only daily totals are saved, and they never " +
                     "leave your phone.",
             )
-            Text("On the next screen, choose Blinky and switch it on.")
-            Button(onClick = onOpenAccessibility, Modifier.fillMaxWidth().height(54.dp)) {
-                Text("Agree and open settings", fontSize = 15.sp)
+            Text(
+                if (canSwitchItself) {
+                    "Blinky looks after its own switch. It's only on inside apps like Instagram and YouTube, so it's " +
+                        "already off when you open your bank."
+                } else {
+                    "Some bank and ID apps won't open while a service like this is on. Blinky switches itself off " +
+                        "when it notices one, and reminds you to turn it back on."
+                },
+            )
+            if (!canSwitchItself) Text("On the next screen, choose Blinky and switch it on.")
+            Button(onClick = if (canSwitchItself) onAgree else onOpenAccessibility, Modifier.fillMaxWidth().height(54.dp)) {
+                Text(if (canSwitchItself) "Agree and start" else "Agree and open settings", fontSize = 15.sp)
             }
             TextButton(onClick = onNotNow, Modifier.fillMaxWidth()) { Text("Not now") }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (!canSwitchItself && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 Column(
                     Modifier
                         .fillMaxWidth()

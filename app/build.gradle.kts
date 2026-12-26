@@ -14,8 +14,8 @@ android {
         // 28 is the first release where scroll events carry their own pixel deltas.
         minSdk = 28
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.0"
+        versionCode = 16
+        versionName = "1.3"
     }
 
     // The signing key and its password stay out of the source. Without them, release builds use the debug key.

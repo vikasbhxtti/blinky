@@ -21,6 +21,7 @@ import com.thumbmiles.app.facts.Reminder
 import com.thumbmiles.app.facts.isLimitReached
 import com.thumbmiles.app.facts.reminderFor
 import com.thumbmiles.app.ui.BlinkyTheme
+import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
@@ -47,6 +48,7 @@ class OverlayController(
 
     private var reminder by mutableStateOf<Reminder?>(null)
     private var waitingReminder: Reminder? = null
+    private var waitingSince: LocalDate? = null
 
     private val density = service.resources.displayMetrics.density
 
@@ -85,7 +87,7 @@ class OverlayController(
         }
     }
 
-    fun onScroll(progress: Progress, streak: Int) {
+    fun onFeedScroll(progress: Progress, streak: Int) {
         if (app.isOpen.value) return
         val settings = app.settings.current
         val today = progress.after
@@ -101,7 +103,8 @@ class OverlayController(
         if (settings.showCounter) showCounter() else counterWindow.hide()
         hideCounterWhenIdle()
 
-        reminderFor(progress, settings)?.let { waitingReminder = it }
+        keepReminder(progress)
+        if (waitingSince != LocalDate.now()) waitingReminder = null // Yesterday's limit no longer matters.
         if (reminder == null && waitingReminder != null) {
             reminder = waitingReminder
             waitingReminder = null
@@ -110,10 +113,16 @@ class OverlayController(
         }
     }
 
-    /** Home screens and menus add distance, but nothing is shown over them. Reminders wait for an app. */
-    fun onMenuScroll(progress: Progress) {
-        reminderFor(progress, app.settings.current)?.let { waitingReminder = it }
-        if (!isEditing) counterWindow.hide()
+    /** Chats, menus and the like add distance, but nothing is shown over them. Reminders wait for a feed. */
+    fun onOtherScroll(progress: Progress) {
+        keepReminder(progress)
+        isEditing = false
+        counterWindow.hide()
+    }
+
+    private fun keepReminder(progress: Progress) {
+        waitingReminder = reminderFor(progress, app.settings.current) ?: return
+        waitingSince = LocalDate.now()
     }
 
     private fun showCounter() {
@@ -133,7 +142,7 @@ class OverlayController(
     private fun hideCounterWhenIdle() {
         idleTimer?.cancel()
         idleTimer = scope.launch {
-            delay(HIDE_WHEN_IDLE_MS)
+            delay(if (isEditing) HIDE_WHEN_EDITING_MS else HIDE_WHEN_IDLE_MS)
             isEditing = false
             counterWindow.hide()
         }
@@ -166,7 +175,14 @@ class OverlayController(
         }
     }
 
-    fun hideEverything() {
+    /** A reminder that is still waiting for a feed survives, because it may not be earned again today. */
+    fun onScreenOff() {
+        val waiting = waitingReminder
+        hideEverything()
+        waitingReminder = waiting
+    }
+
+    private fun hideEverything() {
         idleTimer?.cancel()
         isEditing = false
         reminder = null
@@ -234,6 +250,7 @@ class OverlayController(
                 } else {
                     view.performClick()
                     isEditing = !isEditing
+                    hideCounterWhenIdle()
                 }
             }
             return true
@@ -241,7 +258,9 @@ class OverlayController(
     }
 
     private companion object {
-        const val HIDE_WHEN_IDLE_MS = 8_000L
+        /** Short, so the counter doesn't linger over the next app after leaving a feed. */
+        const val HIDE_WHEN_IDLE_MS = 4_000L
+        const val HIDE_WHEN_EDITING_MS = 8_000L
         const val COUNTER_REFRESH_MS = 250L
     }
 }

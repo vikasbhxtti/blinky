@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The banana mascot. The shape matches ui/Banana.kt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.32"
+        android:scaleY="0.32"
+        android:translateX="19"
+        android:translateY="22">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M62,20 C68,12 82,12 86,22 C88,30 87,36 90,46 C98,86 128,116 168,128 C180,132 184,144 176,154 C150,184 96,180 66,146 C38,114 40,70 60,40 C64,34 60,28 62,20 Z"
+            android:strokeWidth="9"
+            android:strokeColor="#0B0B0B"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#0B0B0B"
+            android:pathData="M69,96 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 M99,122 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+        <path
+            android:pathData="M78,116 Q80,128 92,130"
+            android:strokeWidth="7"
+            android:strokeColor="#0B0B0B"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

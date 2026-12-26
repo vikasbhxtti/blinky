@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Blinky</string>
+    <string name="service_summary">Measures how far you scroll</string>
+    <string name="service_description">Blinky uses this to measure how far you scroll in each app and to count the reels you swipe past, and to show your counter and reminders on top of other apps. It receives scroll movements and the name of the app they came from. It cannot read your screen, and nothing leaves your phone.</string>
+</resources>
